@@ -1,0 +1,381 @@
+import {
+  users,
+  categories,
+  tasks,
+  taskOffers,
+  messages,
+  payments,
+  reviews,
+  type User,
+  type UpsertUser,
+  type Category,
+  type InsertCategory,
+  type Task,
+  type InsertTask,
+  type TaskOffer,
+  type InsertTaskOffer,
+  type Message,
+  type InsertMessage,
+  type Payment,
+  type InsertPayment,
+  type Review,
+  type InsertReview,
+} from "@shared/schema";
+import { randomUUID } from "crypto";
+
+// Interface for storage operations
+export interface IStorage {
+  // User operations (required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Category operations
+  getCategories(): Promise<Category[]>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  
+  // Task operations
+  getTasks(filters?: { categoryId?: string; location?: string; isUrgent?: boolean }): Promise<(Task & { poster: User; category: Category; helper?: User })[]>;
+  getTask(id: string): Promise<(Task & { poster: User; category: Category; helper?: User }) | undefined>;
+  getTasksByUser(userId: string): Promise<(Task & { poster: User; category: Category; helper?: User })[]>;
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(id: string, updates: Partial<Task>): Promise<Task>;
+  
+  // Task offer operations
+  createTaskOffer(offer: InsertTaskOffer): Promise<TaskOffer>;
+  getTaskOffers(taskId: string): Promise<(TaskOffer & { helper: User })[]>;
+  updateTaskOffer(id: string, status: string): Promise<TaskOffer>;
+  
+  // Message operations
+  getMessages(taskId: string): Promise<(Message & { sender: User; receiver: User })[]>;
+  createMessage(message: InsertMessage): Promise<Message>;
+  markMessageAsRead(id: string): Promise<void>;
+  
+  // Payment operations
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  updatePayment(id: string, updates: Partial<Payment>): Promise<Payment>;
+  getPayment(id: string): Promise<Payment | undefined>;
+  
+  // Review operations
+  createReview(review: InsertReview): Promise<Review>;
+  getReviews(userId: string): Promise<(Review & { reviewer: User; task: Task })[]>;
+  
+  // Helper suggestions
+  getNearbyHelpers(location: string, categoryId?: string): Promise<User[]>;
+}
+
+export class MemStorage implements IStorage {
+  private users: Map<string, User> = new Map();
+  private categories: Map<string, Category> = new Map();
+  private tasks: Map<string, Task> = new Map();
+  private taskOffers: Map<string, TaskOffer> = new Map();
+  private messages: Map<string, Message> = new Map();
+  private payments: Map<string, Payment> = new Map();
+  private reviews: Map<string, Review> = new Map();
+
+  constructor() {
+    this.seedData();
+  }
+
+  private seedData() {
+    // Seed categories
+    const categoriesData = [
+      { id: "tech-help", name: "Tech Help", icon: "🛠️", description: "Computer setup, repairs, and technical support" },
+      { id: "pet-care", name: "Pet Care", icon: "🐕", description: "Pet sitting, walking, and care services" },
+      { id: "tutoring", name: "Tutoring", icon: "📚", description: "Academic help and language learning" },
+      { id: "home-tasks", name: "Home Tasks", icon: "🏠", description: "Cleaning, organization, and home maintenance" },
+      { id: "errands", name: "Errands", icon: "🚗", description: "Shopping, deliveries, and personal tasks" },
+      { id: "wellness", name: "Wellness", icon: "💆", description: "Fitness, therapy, and wellness services" },
+    ];
+
+    categoriesData.forEach(cat => {
+      this.categories.set(cat.id, {
+        ...cat,
+        createdAt: new Date(),
+      });
+    });
+  }
+
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const existingUser = this.users.get(userData.id!);
+    
+    const user: User = {
+      id: userData.id || randomUUID(),
+      email: userData.email || null,
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      profileImageUrl: userData.profileImageUrl || null,
+      location: userData.location || null,
+      bio: userData.bio || null,
+      skills: userData.skills || [],
+      rating: userData.rating || "0.00",
+      totalRatings: userData.totalRatings || 0,
+      tasksCompleted: userData.tasksCompleted || 0,
+      responseTime: userData.responseTime || 30,
+      isVerified: userData.isVerified || false,
+      backgroundCheck: userData.backgroundCheck || false,
+      languages: userData.languages || ["English"],
+      createdAt: existingUser?.createdAt || new Date(),
+      updatedAt: new Date(),
+    };
+
+    this.users.set(user.id, user);
+    return user;
+  }
+
+  // Category operations
+  async getCategories(): Promise<Category[]> {
+    return Array.from(this.categories.values());
+  }
+
+  async createCategory(categoryData: InsertCategory): Promise<Category> {
+    const category: Category = {
+      id: randomUUID(),
+      ...categoryData,
+      description: categoryData.description || null,
+      createdAt: new Date(),
+    };
+    this.categories.set(category.id, category);
+    return category;
+  }
+
+  // Task operations
+  async getTasks(filters?: { categoryId?: string; location?: string; isUrgent?: boolean }): Promise<(Task & { poster: User; category: Category; helper?: User })[]> {
+    let taskList = Array.from(this.tasks.values());
+
+    if (filters?.categoryId) {
+      taskList = taskList.filter(task => task.categoryId === filters.categoryId);
+    }
+    if (filters?.isUrgent) {
+      taskList = taskList.filter(task => task.isUrgent);
+    }
+
+    return taskList
+      .filter(task => task.status === 'open')
+      .map(task => ({
+        ...task,
+        poster: this.users.get(task.posterId)!,
+        category: this.categories.get(task.categoryId)!,
+        helper: task.helperId ? this.users.get(task.helperId) : undefined,
+      }))
+      .sort((a, b) => {
+        if (a.isUrgent && !b.isUrgent) return -1;
+        if (!a.isUrgent && b.isUrgent) return 1;
+        return new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime();
+      });
+  }
+
+  async getTask(id: string): Promise<(Task & { poster: User; category: Category; helper?: User }) | undefined> {
+    const task = this.tasks.get(id);
+    if (!task) return undefined;
+
+    return {
+      ...task,
+      poster: this.users.get(task.posterId)!,
+      category: this.categories.get(task.categoryId)!,
+      helper: task.helperId ? this.users.get(task.helperId) : undefined,
+    };
+  }
+
+  async getTasksByUser(userId: string): Promise<(Task & { poster: User; category: Category; helper?: User })[]> {
+    const userTasks = Array.from(this.tasks.values()).filter(
+      task => task.posterId === userId || task.helperId === userId
+    );
+
+    return userTasks.map(task => ({
+      ...task,
+      poster: this.users.get(task.posterId)!,
+      category: this.categories.get(task.categoryId)!,
+      helper: task.helperId ? this.users.get(task.helperId) : undefined,
+    }));
+  }
+
+  async createTask(taskData: InsertTask): Promise<Task> {
+    const task: Task = {
+      id: randomUUID(),
+      ...taskData,
+      status: taskData.status || "open",
+      isUrgent: taskData.isUrgent || false,
+      scheduledDate: taskData.scheduledDate ? new Date(taskData.scheduledDate) : null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.tasks.set(task.id, task);
+    return task;
+  }
+
+  async updateTask(id: string, updates: Partial<Task>): Promise<Task> {
+    const task = this.tasks.get(id);
+    if (!task) throw new Error("Task not found");
+
+    const updatedTask = {
+      ...task,
+      ...updates,
+      updatedAt: new Date(),
+    };
+    this.tasks.set(id, updatedTask);
+    return updatedTask;
+  }
+
+  // Task offer operations
+  async createTaskOffer(offerData: InsertTaskOffer): Promise<TaskOffer> {
+    const offer: TaskOffer = {
+      id: randomUUID(),
+      ...offerData,
+      status: offerData.status || "pending",
+      message: offerData.message || null,
+      proposedPrice: offerData.proposedPrice || null,
+      createdAt: new Date(),
+    };
+    this.taskOffers.set(offer.id, offer);
+    return offer;
+  }
+
+  async getTaskOffers(taskId: string): Promise<(TaskOffer & { helper: User })[]> {
+    const offers = Array.from(this.taskOffers.values()).filter(
+      offer => offer.taskId === taskId
+    );
+
+    return offers.map(offer => ({
+      ...offer,
+      helper: this.users.get(offer.helperId)!,
+    }));
+  }
+
+  async updateTaskOffer(id: string, status: string): Promise<TaskOffer> {
+    const offer = this.taskOffers.get(id);
+    if (!offer) throw new Error("Task offer not found");
+
+    const updatedOffer = { ...offer, status };
+    this.taskOffers.set(id, updatedOffer);
+    return updatedOffer;
+  }
+
+  // Message operations
+  async getMessages(taskId: string): Promise<(Message & { sender: User; receiver: User })[]> {
+    const taskMessages = Array.from(this.messages.values())
+      .filter(message => message.taskId === taskId)
+      .sort((a, b) => new Date(a.createdAt!).getTime() - new Date(b.createdAt!).getTime());
+
+    return taskMessages.map(message => ({
+      ...message,
+      sender: this.users.get(message.senderId)!,
+      receiver: this.users.get(message.receiverId)!,
+    }));
+  }
+
+  async createMessage(messageData: InsertMessage): Promise<Message> {
+    const message: Message = {
+      id: randomUUID(),
+      ...messageData,
+      metadata: messageData.metadata || null,
+      messageType: messageData.messageType || "text",
+      isRead: messageData.isRead || false,
+      createdAt: new Date(),
+    };
+    this.messages.set(message.id, message);
+    return message;
+  }
+
+  async markMessageAsRead(id: string): Promise<void> {
+    const message = this.messages.get(id);
+    if (message) {
+      this.messages.set(id, { ...message, isRead: true });
+    }
+  }
+
+  // Payment operations
+  async createPayment(paymentData: InsertPayment): Promise<Payment> {
+    const payment: Payment = {
+      id: randomUUID(),
+      ...paymentData,
+      status: paymentData.status || "pending",
+      tip: paymentData.tip || null,
+      paymentMethod: paymentData.paymentMethod || null,
+      stripePaymentIntentId: paymentData.stripePaymentIntentId || null,
+      createdAt: new Date(),
+      completedAt: null,
+    };
+    this.payments.set(payment.id, payment);
+    return payment;
+  }
+
+  async updatePayment(id: string, updates: Partial<Payment>): Promise<Payment> {
+    const payment = this.payments.get(id);
+    if (!payment) throw new Error("Payment not found");
+
+    const updatedPayment = {
+      ...payment,
+      ...updates,
+      completedAt: updates.status === 'completed' ? new Date() : payment.completedAt,
+    };
+    this.payments.set(id, updatedPayment);
+    return updatedPayment;
+  }
+
+  async getPayment(id: string): Promise<Payment | undefined> {
+    return this.payments.get(id);
+  }
+
+  // Review operations
+  async createReview(reviewData: InsertReview): Promise<Review> {
+    const review: Review = {
+      id: randomUUID(),
+      ...reviewData,
+      comment: reviewData.comment || null,
+      punctuality: reviewData.punctuality || null,
+      communication: reviewData.communication || null,
+      quality: reviewData.quality || null,
+      friendliness: reviewData.friendliness || null,
+      createdAt: new Date(),
+    };
+    this.reviews.set(review.id, review);
+
+    // Update user rating
+    const user = this.users.get(reviewData.revieweeId);
+    if (user) {
+      const userReviews = Array.from(this.reviews.values()).filter(r => r.revieweeId === reviewData.revieweeId);
+      const totalRating = userReviews.reduce((sum, r) => sum + r.rating, 0);
+      const avgRating = (totalRating / userReviews.length).toFixed(2);
+      
+      this.users.set(user.id, {
+        ...user,
+        rating: avgRating,
+        totalRatings: userReviews.length,
+      });
+    }
+
+    return review;
+  }
+
+  async getReviews(userId: string): Promise<(Review & { reviewer: User; task: Task })[]> {
+    const userReviews = Array.from(this.reviews.values()).filter(
+      review => review.revieweeId === userId
+    );
+
+    return userReviews.map(review => ({
+      ...review,
+      reviewer: this.users.get(review.reviewerId)!,
+      task: this.tasks.get(review.taskId)!,
+    }));
+  }
+
+  // Helper suggestions
+  async getNearbyHelpers(location: string, categoryId?: string): Promise<User[]> {
+    const helpers = Array.from(this.users.values()).filter(user => {
+      const hasSkills = categoryId ? 
+        user.skills?.some(skill => skill.toLowerCase().includes(this.categories.get(categoryId)?.name.toLowerCase() || '')) :
+        user.skills && user.skills.length > 0;
+      
+      return hasSkills && user.location && (user.totalRatings || 0) > 0;
+    });
+
+    return helpers.sort((a, b) => parseFloat(b.rating || '0') - parseFloat(a.rating || '0')).slice(0, 10);
+  }
+}
+
+export const storage = new MemStorage();
