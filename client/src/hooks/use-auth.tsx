@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     error,
     isLoading,
   } = useQuery<User | undefined, Error>({
-    queryKey: ["/api/auth/user"],
+    queryKey: ["/api/user"],
     queryFn: getQueryFn({ on401: "returnNull" }),
     retry: false,
     staleTime: 1000 * 60 * 5, // 5 minutes
@@ -35,11 +35,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginData) => {
-      const res = await apiRequest("POST", "/api/auth/login", credentials);
+      const res = await apiRequest("POST", "/api/login", credentials);
       return await res.json();
     },
     onSuccess: (userData: User) => {
-      queryClient.setQueryData(["/api/auth/user"], userData);
+      queryClient.setQueryData(["/api/user"], userData);
       toast({
         title: "Welcome back!",
         description: `Hi ${userData.firstName}, you're now logged in.`,
@@ -56,11 +56,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const registerMutation = useMutation({
     mutationFn: async (credentials: RegisterData) => {
-      const res = await apiRequest("POST", "/api/auth/register", credentials);
+      const res = await apiRequest("POST", "/api/register", credentials);
       return await res.json();
     },
     onSuccess: (userData: User) => {
-      queryClient.setQueryData(["/api/auth/user"], userData);
+      queryClient.setQueryData(["/api/user"], userData);
       toast({
         title: "Account created!",
         description: `Welcome to QuickAid, ${userData.firstName}!`,
@@ -77,10 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await apiRequest("POST", "/api/auth/logout");
+      await apiRequest("POST", "/api/logout");
     },
     onSuccess: () => {
-      queryClient.setQueryData(["/api/auth/user"], null);
+      queryClient.setQueryData(["/api/user"], null);
       queryClient.clear(); // Clear all cached data on logout
       toast({
         title: "Logged out",
