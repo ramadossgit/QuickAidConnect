@@ -69,7 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create task with authenticated user ID
       const task = await storage.createTask({
         ...validatedData,
-        userId: req.user.id, // Fixed: use req.user.id instead of req.user.claims.sub
+        posterId: req.user.id, // Fixed: use posterId to match schema
       });
       
       res.status(201).json(task);
@@ -93,9 +93,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/users/:id/tasks', requireAuth, async (req, res) => {
+  app.get('/api/users/:id/tasks', requireAuth, async (req: any, res) => {
     try {
-      const tasks = await storage.getTasksByUser(req.params.id);
+      const userId = req.params.id;
+      
+      // Check authorization - users can only access their own tasks
+      if (req.user.id !== userId) {
+        return res.status(403).json({ message: "Forbidden - you can only access your own tasks" });
+      }
+      
+      const { status } = req.query;
+      const tasks = await storage.getTasksByUser(userId, status as string);
       res.json(tasks);
     } catch (error) {
       console.error("Error fetching user tasks:", error);

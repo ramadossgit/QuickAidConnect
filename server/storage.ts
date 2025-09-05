@@ -40,9 +40,18 @@ export interface IStorage {
   createCategory(category: InsertCategory): Promise<Category>;
   
   // Task operations
-  getTasks(filters?: { categoryId?: string; location?: string; isUrgent?: boolean }): Promise<(Task & { poster: User; category: Category; helper?: User })[]>;
-  getTask(id: string): Promise<(Task & { poster: User; category: Category; helper?: User }) | undefined>;
-  getTasksByUser(userId: string): Promise<(Task & { poster: User; category: Category; helper?: User })[]>;
+  getTasks(filters?: { 
+    categoryId?: string; 
+    location?: string; 
+    isUrgent?: boolean;
+    search?: string;
+    limit?: number;
+    offset?: number;
+    sortBy?: string;
+    sortOrder?: string;
+  }): Promise<(Task & { user: User; category: Category; helper?: User })[]>;
+  getTask(id: string): Promise<(Task & { user: User; category: Category; helper?: User }) | undefined>;
+  getTasksByUser(userId: string, status?: string): Promise<(Task & { user: User; category: Category; helper?: User })[]>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: string, updates: Partial<Task>): Promise<Task>;
   
@@ -77,6 +86,19 @@ export class MemStorage implements IStorage {
   private messages: Map<string, Message> = new Map();
   private payments: Map<string, Payment> = new Map();
   private reviews: Map<string, Review> = new Map();
+
+  // Testing methods
+  clearUsers() {
+    this.users.clear();
+  }
+  
+  clearTasks() {
+    this.tasks.clear();
+  }
+  
+  clearCategories() {
+    this.categories.clear();
+  }
 
   constructor() {
     this.seedData();
@@ -119,9 +141,8 @@ export class MemStorage implements IStorage {
       id: userData.id || randomUUID(),
       email: userData.email || "",
       password: userData.password || "",
-      firstName: userData.firstName || "",
-      lastName: userData.lastName || "",
-      phoneNumber: userData.phoneNumber || null,
+      name: userData.name || "",
+      phone: userData.phone || "",
       dateOfBirth: userData.dateOfBirth || null,
       profileImageUrl: userData.profileImageUrl || null,
       location: userData.location || null,
@@ -237,52 +258,96 @@ export class MemStorage implements IStorage {
     return category;
   }
 
-  // Task operations
-  async getTasks(filters?: { categoryId?: string; location?: string; isUrgent?: boolean }): Promise<(Task & { poster: User; category: Category; helper?: User })[]> {
+  // Task operations  
+  async getTasks(filters?: { 
+    categoryId?: string; 
+    location?: string; 
+    isUrgent?: boolean;
+    search?: string;
+    limit?: number;
+    offset?: number;
+    sortBy?: string;
+    sortOrder?: string;
+  }): Promise<(Task & { user: User; category: Category; helper?: User })[]> {
     let taskList = Array.from(this.tasks.values());
 
     if (filters?.categoryId) {
       taskList = taskList.filter(task => task.categoryId === filters.categoryId);
     }
+    if (filters?.location) {
+      taskList = taskList.filter(task => task.location === filters.location);
+    }
     if (filters?.isUrgent) {
       taskList = taskList.filter(task => task.isUrgent);
     }
+    
+    // Search filtering
+    if (filters?.search) {
+      const searchTerm = filters.search.toLowerCase();
+      taskList = taskList.filter(task => 
+        task.title.toLowerCase().includes(searchTerm) ||
+        task.description.toLowerCase().includes(searchTerm)
+      );
+    }
 
-    return taskList
+    let results = taskList
       .filter(task => task.status === 'open')
       .map(task => ({
         ...task,
-        poster: this.users.get(task.posterId)!,
+        user: this.users.get(task.posterId)!, // Changed from 'poster' to 'user'
         category: this.categories.get(task.categoryId)!,
         helper: task.helperId ? this.users.get(task.helperId) : undefined,
       }))
       .sort((a, b) => {
+        // Apply custom sorting if specified
+        if (filters?.sortBy === 'budget') {
+          const aVal = parseFloat(a.budget || '0');
+          const bVal = parseFloat(b.budget || '0');
+          const result = filters?.sortOrder === 'desc' ? bVal - aVal : aVal - bVal;
+          if (result !== 0) return result;
+        }
+        
+        // Default sorting: urgent first, then by creation date
         if (a.isUrgent && !b.isUrgent) return -1;
         if (!a.isUrgent && b.isUrgent) return 1;
         return new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime();
       });
+      
+    // Apply pagination
+    if (filters?.offset !== undefined || filters?.limit !== undefined) {
+      const offset = filters?.offset || 0;
+      const limit = filters?.limit;
+      results = results.slice(offset, limit ? offset + limit : undefined);
+    }
+    
+    return results;
   }
 
-  async getTask(id: string): Promise<(Task & { poster: User; category: Category; helper?: User }) | undefined> {
+  async getTask(id: string): Promise<(Task & { user: User; category: Category; helper?: User }) | undefined> {
     const task = this.tasks.get(id);
     if (!task) return undefined;
 
     return {
       ...task,
-      poster: this.users.get(task.posterId)!,
+      user: this.users.get(task.posterId)!, // Changed from 'poster' to 'user'
       category: this.categories.get(task.categoryId)!,
       helper: task.helperId ? this.users.get(task.helperId) : undefined,
     };
   }
 
-  async getTasksByUser(userId: string): Promise<(Task & { poster: User; category: Category; helper?: User })[]> {
-    const userTasks = Array.from(this.tasks.values()).filter(
-      task => task.posterId === userId || task.helperId === userId
+  async getTasksByUser(userId: string, status?: string): Promise<(Task & { user: User; category: Category; helper?: User })[]> {
+    let userTasks = Array.from(this.tasks.values()).filter(
+      task => task.posterId === userId
     );
+    
+    // Filter by status if provided
+    if (status) {
+      userTasks = userTasks.filter(task => task.status === status);
+    }
 
     return userTasks.map(task => ({
       ...task,
-      poster: this.users.get(task.posterId)!,
+      user: this.users.get(task.posterId)!, // Changed from 'poster' to 'user'
       category: this.categories.get(task.categoryId)!,
       helper: task.helperId ? this.users.get(task.helperId) : undefined,
     }));

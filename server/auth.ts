@@ -76,10 +76,6 @@ export function setupAuth(app: Express) {
           return done(null, false, { message: 'Invalid email or password' });
         }
         
-        if (!user.emailVerified) {
-          return done(null, false, { message: 'Please verify your email before logging in' });
-        }
-        
         return done(null, user);
       } catch (error) {
         return done(error);
@@ -99,44 +95,39 @@ export function setupAuth(app: Express) {
   });
 
   // Authentication routes
-  app.post("/api/auth/register", async (req, res, next) => {
+  app.post("/api/register", async (req, res, next) => {
     try {
-      const { email, password, firstName, lastName, phoneNumber, dateOfBirth, location, isServiceProvider } = req.body;
+      const { email, password, name, phone } = req.body;
+      
+      // Validate required fields
+      if (!email || !password || !name || !phone) {
+        return res.status(400).json({ message: "Missing required fields: email, password, name, phone" });
+      }
+      
+      // Validate email format
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
       
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
-        return res.status(400).json({ message: "Email already registered" });
+        return res.status(409).json({ message: "User with this email already exists" });
       }
 
       const hashedPassword = await hashPassword(password);
-      const emailVerificationToken = generateToken();
 
       const user = await storage.createUser({
         email,
         password: hashedPassword,
-        firstName,
-        lastName,
-        phoneNumber,
-        dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
-        location,
-        isServiceProvider: isServiceProvider || false,
-        emailVerificationToken,
-        emailVerified: false,
+        name,
+        phone,
+        emailVerified: true, // Auto-verify for demo
       });
-
-      // In production, send verification email here
-      // For now, we'll auto-verify for demo purposes
-      await storage.verifyEmail(user.id);
 
       req.login(user, (err) => {
         if (err) return next(err);
-        res.status(201).json({
-          id: user.id,
-          email: user.email,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          emailVerified: true,
-        });
+        const { password: _, ...userResponse } = user;
+        res.status(201).json(userResponse);
       });
     } catch (error) {
       console.error("Registration error:", error);
@@ -144,44 +135,44 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/auth/login", passport.authenticate("local"), (req, res) => {
-    res.json({
-      id: req.user!.id,
-      email: req.user!.email,
-      firstName: req.user!.firstName,
-      lastName: req.user!.lastName,
-      emailVerified: req.user!.emailVerified,
-    });
-  });
-
-  app.post("/api/auth/logout", (req, res, next) => {
-    req.logout((err) => {
-      if (err) return next(err);
-      res.json({ message: "Logged out successfully" });
-    });
-  });
-
-  app.get("/api/auth/user", (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Not authenticated" });
+  app.post("/api/login", (req, res, next) => {
+    const { email, password } = req.body;
+    
+    // Validate required fields
+    if (!email || !password) {
+      return res.status(400).json({ message: "Missing required fields: email and password" });
     }
     
-    res.json({
-      id: req.user!.id,
-      email: req.user!.email,
-      firstName: req.user!.firstName,
-      lastName: req.user!.lastName,
-      profileImageUrl: req.user!.profileImageUrl,
-      location: req.user!.location,
-      bio: req.user!.bio,
-      skills: req.user!.skills,
-      rating: req.user!.rating,
-      totalRatings: req.user!.totalRatings,
-      tasksCompleted: req.user!.tasksCompleted,
-      isVerified: req.user!.isVerified,
-      isServiceProvider: req.user!.isServiceProvider,
-      emailVerified: req.user!.emailVerified,
+    passport.authenticate("local", (err: any, user: any, info: any) => {
+      if (err) {
+        return next(err);
+      }
+      if (!user) {
+        return res.status(401).json({ message: info?.message || "Invalid email or password" });
+      }
+      req.login(user, (loginErr) => {
+        if (loginErr) {
+          return next(loginErr);
+        }
+        const { password: _, ...userResponse } = user;
+        res.status(200).json(userResponse);
+      });
+    })(req, res, next);
+  });
+
+  app.post("/api/logout", (req, res, next) => {
+    req.logout((err) => {
+      if (err) return next(err);
+      res.status(200).json({ message: "Logged out successfully" });
     });
+  });
+
+  app.get("/api/user", (req, res) => {
+    if (!req.isAuthenticated() || !req.user) {
+      return res.status(401).json({ message: "Unauthorized - please log in" });
+    }
+    const { password, ...userResponse } = req.user;
+    res.json(userResponse);
   });
 
   app.post("/api/auth/forgot-password", async (req, res) => {
