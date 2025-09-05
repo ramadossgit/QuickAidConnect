@@ -102,12 +102,15 @@ export function setupAuth(app: Express) {
   // Authentication routes
   app.post("/api/register", async (req, res, next) => {
     try {
-      const { email, password, name, phone } = req.body;
+      const { email, password, firstName, lastName, phoneNumber } = req.body;
       
       // Validate required fields
-      if (!email || !password || !name || !phone) {
-        return res.status(400).json({ message: "Missing required fields: email, password, name, phone" });
+      if (!email || !password || !firstName || !lastName) {
+        return res.status(400).json({ message: "Missing required fields: email, password, firstName, lastName" });
       }
+      
+      // Combine firstName and lastName into name
+      const name = `${firstName} ${lastName}`;
       
       // Validate email format
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -125,7 +128,7 @@ export function setupAuth(app: Express) {
         email,
         password: hashedPassword,
         name,
-        phone,
+        phone: phoneNumber || null, // phoneNumber is optional in frontend
         emailVerified: true, // Auto-verify for demo
       });
 
