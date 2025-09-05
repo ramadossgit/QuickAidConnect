@@ -25,12 +25,15 @@ export const sessions = pgTable(
   (table) => [index("IDX_session_expire").on(table.expire)],
 );
 
-// User storage table (required for Replit Auth)
+// User storage table with custom authentication
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
-  firstName: varchar("first_name"),
-  lastName: varchar("last_name"),
+  email: varchar("email").unique().notNull(),
+  password: varchar("password").notNull(),
+  firstName: varchar("first_name").notNull(),
+  lastName: varchar("last_name").notNull(),
+  phoneNumber: varchar("phone_number"),
+  dateOfBirth: timestamp("date_of_birth"),
   profileImageUrl: varchar("profile_image_url"),
   location: varchar("location"),
   bio: text("bio"),
@@ -42,6 +45,15 @@ export const users = pgTable("users", {
   isVerified: boolean("is_verified").default(false),
   backgroundCheck: boolean("background_check").default(false),
   languages: text("languages").array().default(sql`ARRAY['English']`),
+  isServiceProvider: boolean("is_service_provider").default(false),
+  nationalIdNumber: varchar("national_id_number"),
+  nationalIdImageUrl: varchar("national_id_image_url"),
+  certifications: text("certifications").array(),
+  certificationImageUrls: text("certification_image_urls").array(),
+  emailVerified: boolean("email_verified").default(false),
+  emailVerificationToken: varchar("email_verification_token"),
+  passwordResetToken: varchar("password_reset_token"),
+  passwordResetExpires: timestamp("password_reset_expires"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -134,6 +146,49 @@ export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  emailVerificationToken: true,
+  passwordResetToken: true,
+  passwordResetExpires: true,
+});
+
+export const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
+export const registerSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(6),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phoneNumber: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  location: z.string().optional(),
+  isServiceProvider: z.boolean().default(false),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string(),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(6),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+export const serviceProviderVerificationSchema = z.object({
+  nationalIdNumber: z.string().min(1, "National ID number is required"),
+  nationalIdImageUrl: z.string().url("Please upload a valid national ID image"),
+  certifications: z.array(z.string()).optional(),
+  certificationImageUrls: z.array(z.string().url()).optional(),
 });
 
 export const insertCategorySchema = createInsertSchema(categories).omit({
@@ -173,6 +228,11 @@ export const insertReviewSchema = createInsertSchema(reviews).omit({
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
+export type LoginData = z.infer<typeof loginSchema>;
+export type RegisterData = z.infer<typeof registerSchema>;
+export type ForgotPasswordData = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordData = z.infer<typeof resetPasswordSchema>;
+export type ServiceProviderVerificationData = z.infer<typeof serviceProviderVerificationSchema>;
 export type Category = typeof categories.$inferSelect;
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Task = typeof tasks.$inferSelect;

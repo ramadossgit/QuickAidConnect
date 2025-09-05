@@ -25,9 +25,15 @@ import { randomUUID } from "crypto";
 
 // Interface for storage operations
 export interface IStorage {
-  // User operations (required for Replit Auth)
+  // User operations (custom auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByResetToken(token: string): Promise<User | undefined>;
+  createUser(user: Partial<User>): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
+  verifyEmail(userId: string): Promise<void>;
+  setPasswordReset(userId: string, token: string, expires: Date): Promise<void>;
+  resetPassword(userId: string, hashedPassword: string): Promise<void>;
   
   // Category operations
   getCategories(): Promise<Category[]>;
@@ -100,14 +106,23 @@ export class MemStorage implements IStorage {
     return this.users.get(id);
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    const existingUser = this.users.get(userData.id!);
-    
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.email === email);
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(user => user.passwordResetToken === token);
+  }
+
+  async createUser(userData: Partial<User>): Promise<User> {
     const user: User = {
       id: userData.id || randomUUID(),
-      email: userData.email || null,
-      firstName: userData.firstName || null,
-      lastName: userData.lastName || null,
+      email: userData.email || "",
+      password: userData.password || "",
+      firstName: userData.firstName || "",
+      lastName: userData.lastName || "",
+      phoneNumber: userData.phoneNumber || null,
+      dateOfBirth: userData.dateOfBirth || null,
       profileImageUrl: userData.profileImageUrl || null,
       location: userData.location || null,
       bio: userData.bio || null,
@@ -119,12 +134,91 @@ export class MemStorage implements IStorage {
       isVerified: userData.isVerified || false,
       backgroundCheck: userData.backgroundCheck || false,
       languages: userData.languages || ["English"],
+      isServiceProvider: userData.isServiceProvider || false,
+      nationalIdNumber: userData.nationalIdNumber || null,
+      nationalIdImageUrl: userData.nationalIdImageUrl || null,
+      certifications: userData.certifications || [],
+      certificationImageUrls: userData.certificationImageUrls || [],
+      emailVerified: userData.emailVerified || false,
+      emailVerificationToken: userData.emailVerificationToken || null,
+      passwordResetToken: userData.passwordResetToken || null,
+      passwordResetExpires: userData.passwordResetExpires || null,
+      createdAt: userData.createdAt || new Date(),
+      updatedAt: new Date(),
+    };
+
+    this.users.set(user.id, user);
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const existingUser = this.users.get(userData.id!);
+    
+    const user: User = {
+      id: userData.id || randomUUID(),
+      email: userData.email || null,
+      password: userData.password || "",
+      firstName: userData.firstName || null,
+      lastName: userData.lastName || null,
+      phoneNumber: userData.phoneNumber || null,
+      dateOfBirth: userData.dateOfBirth || null,
+      profileImageUrl: userData.profileImageUrl || null,
+      location: userData.location || null,
+      bio: userData.bio || null,
+      skills: userData.skills || [],
+      rating: userData.rating || "0.00",
+      totalRatings: userData.totalRatings || 0,
+      tasksCompleted: userData.tasksCompleted || 0,
+      responseTime: userData.responseTime || 30,
+      isVerified: userData.isVerified || false,
+      backgroundCheck: userData.backgroundCheck || false,
+      languages: userData.languages || ["English"],
+      isServiceProvider: userData.isServiceProvider || false,
+      nationalIdNumber: userData.nationalIdNumber || null,
+      nationalIdImageUrl: userData.nationalIdImageUrl || null,
+      certifications: userData.certifications || [],
+      certificationImageUrls: userData.certificationImageUrls || [],
+      emailVerified: userData.emailVerified || false,
+      emailVerificationToken: userData.emailVerificationToken || null,
+      passwordResetToken: userData.passwordResetToken || null,
+      passwordResetExpires: userData.passwordResetExpires || null,
       createdAt: existingUser?.createdAt || new Date(),
       updatedAt: new Date(),
     };
 
     this.users.set(user.id, user);
     return user;
+  }
+
+  async verifyEmail(userId: string): Promise<void> {
+    const user = this.users.get(userId);
+    if (user) {
+      user.emailVerified = true;
+      user.emailVerificationToken = null;
+      user.updatedAt = new Date();
+      this.users.set(userId, user);
+    }
+  }
+
+  async setPasswordReset(userId: string, token: string, expires: Date): Promise<void> {
+    const user = this.users.get(userId);
+    if (user) {
+      user.passwordResetToken = token;
+      user.passwordResetExpires = expires;
+      user.updatedAt = new Date();
+      this.users.set(userId, user);
+    }
+  }
+
+  async resetPassword(userId: string, hashedPassword: string): Promise<void> {
+    const user = this.users.get(userId);
+    if (user) {
+      user.password = hashedPassword;
+      user.passwordResetToken = null;
+      user.passwordResetExpires = null;
+      user.updatedAt = new Date();
+      this.users.set(userId, user);
+    }
   }
 
   // Category operations

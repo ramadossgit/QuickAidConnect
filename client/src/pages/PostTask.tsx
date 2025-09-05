@@ -386,25 +386,36 @@ export default function PostTask() {
       </div>
 
       {/* Submit Buttons */}
-      <div className="fixed bottom-0 left-0 right-0 bg-card border-t border-border p-4">
+      <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-200 p-4 shadow-lg">
         <div className="space-y-3">
           <Button 
             type="submit" 
             onClick={form.handleSubmit(onSubmit)}
-            className="w-full py-4 text-lg font-heading font-semibold"
+            className="w-full h-12 text-lg font-heading font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
             disabled={createTaskMutation.isPending}
             data-testid="button-post-task"
           >
             {createTaskMutation.isPending ? "Posting..." : "Post Task"}
           </Button>
-          <Button 
-            type="button" 
-            variant="outline"
-            className="w-full py-3"
-            data-testid="button-save-draft"
-          >
-            Save as Draft
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Button 
+              type="button" 
+              variant="outline"
+              className="py-3 border-gray-300 hover:bg-gray-50"
+              data-testid="button-save-draft"
+            >
+              Save as Draft
+            </Button>
+            <Button 
+              type="button" 
+              variant="ghost"
+              onClick={() => setLocation("/")}
+              className="py-3 text-gray-600 hover:text-gray-800 hover:bg-gray-100"
+              data-testid="button-cancel"
+            >
+              Cancel
+            </Button>
+          </div>
         </div>
       </div>
     </div>

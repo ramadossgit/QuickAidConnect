@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, requireAuth } from "./auth";
 import { insertTaskSchema, insertTaskOfferSchema, insertMessageSchema, insertReviewSchema } from "@shared/schema";
 import Stripe from "stripe";
 
@@ -16,19 +16,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
-
-  // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
-    }
-  });
+  setupAuth(app);
 
   // Category routes
   app.get('/api/categories', async (req, res) => {
@@ -72,7 +60,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/tasks', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tasks', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertTaskSchema.parse(req.body);
       const task = await storage.createTask({
@@ -86,7 +74,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/tasks/:id', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/tasks/:id', requireAuth, async (req: any, res) => {
     try {
       const task = await storage.updateTask(req.params.id, req.body);
       res.json(task);
@@ -96,7 +84,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/users/:id/tasks', isAuthenticated, async (req, res) => {
+  app.get('/api/users/:id/tasks', requireAuth, async (req, res) => {
     try {
       const tasks = await storage.getTasksByUser(req.params.id);
       res.json(tasks);
@@ -107,7 +95,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Task offer routes
-  app.post('/api/tasks/:taskId/offers', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tasks/:taskId/offers', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertTaskOfferSchema.parse({
         ...req.body,
@@ -132,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/offers/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/offers/:id', requireAuth, async (req, res) => {
     try {
       const { status } = req.body;
       const offer = await storage.updateTaskOffer(req.params.id, status);
@@ -144,7 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Message routes
-  app.get('/api/tasks/:taskId/messages', isAuthenticated, async (req, res) => {
+  app.get('/api/tasks/:taskId/messages', requireAuth, async (req, res) => {
     try {
       const messages = await storage.getMessages(req.params.taskId);
       res.json(messages);
@@ -154,7 +142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/tasks/:taskId/messages', isAuthenticated, async (req: any, res) => {
+  app.post('/api/tasks/:taskId/messages', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertMessageSchema.parse({
         ...req.body,
@@ -210,7 +198,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Review routes
-  app.post('/api/reviews', isAuthenticated, async (req: any, res) => {
+  app.post('/api/reviews', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertReviewSchema.parse({
         ...req.body,
@@ -225,7 +213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe payment routes
-  app.post("/api/create-payment-intent", isAuthenticated, async (req, res) => {
+  app.post("/api/create-payment-intent", requireAuth, async (req, res) => {
     try {
       const { amount, taskId } = req.body;
       const paymentIntent = await stripe.paymentIntents.create({
@@ -239,7 +227,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/payments', isAuthenticated, async (req: any, res) => {
+  app.post('/api/payments', requireAuth, async (req: any, res) => {
     try {
       const payment = await storage.createPayment({
         ...req.body,
@@ -252,7 +240,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/payments/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/payments/:id', requireAuth, async (req, res) => {
     try {
       const payment = await storage.updatePayment(req.params.id, req.body);
       res.json(payment);
