@@ -1,0 +1,88 @@
+
+1. Home Screen (Task Feed / Dashboard)
+🧩 Layout
+•	Top Bar: Logo + location selector + profile icon
+•	Main Section: Scrollable feed of nearby tasks or services
+•	Floating Button: “+ Post a Task” (bottom right)
+•	Filters: Category, urgency, price range
+🔧 Key Elements
+•	Task cards with:
+o	Title (e.g., “Need help assembling IKEA desk”)
+o	Distance (e.g., “2.1 miles away”)
+o	Price offered
+o	Time window
+o	Helper rating preview
+📝 2. Post a Task Screen
+🧩 Layout
+•	Form Fields:
+o	Task title
+o	Description
+o	Category dropdown (e.g., Tech Help, Pet Care, Errands)
+o	Date & time picker
+o	Location (auto-filled or manual)
+o	Budget input
+•	Buttons: “Post Task” + “Save as Draft”
+🔧 Key Elements
+•	Optional toggle: “Barter instead of pay”
+•	Image upload (e.g., broken item, pet, etc.)
+•	Privacy toggle: Public vs. Invite-only
+🔍 3. Task Details Screen
+🧩 Layout
+•	Header: Task title + posted time
+•	Main Section:
+o	Description
+o	Location map preview
+o	Budget
+o	Time window
+o	Attached images
+•	CTA Buttons: “Offer Help” / “Chat with Poster”
+🔧 Key Elements
+•	Helper suggestions (carousel of nearby users)
+•	Safety badge indicators (verified, background checked)
+👤 4. Helper Profile Screen
+🧩 Layout
+•	Top Section: Profile photo + name + rating
+•	Main Section:
+o	Skills & categories
+o	Completed tasks
+o	Reviews
+o	Availability calendar
+•	CTA: “Invite to Task” / “Message”
+🔧 Key Elements
+•	Trust indicators: ID verified, reviews, badges
+•	Languages spoken
+•	Response time average
+💬 5. Chat & Scheduling Screen
+🧩 Layout
+•	Header: Task title + helper name
+•	Main Section: Chat bubbles
+•	Bottom Bar: Message input + quick replies (e.g., “Can you come at 5?”)
+•	Sidebar: Task summary + calendar sync
+🔧 Key Elements
+•	Payment confirmation button
+•	“Mark as Completed” toggle
+•	Emergency contact option
+🛒 6. Marketplace / Services Screen
+🧩 Layout
+•	Grid of service categories:
+o	Tech Setup
+o	Tutoring
+o	Cleaning
+o	Pet Sitting
+o	Wellness
+•	Each tile opens a curated list of helpers
+🔧 Key Elements
+•	Search bar with autocomplete
+•	“Top Rated” and “New This Week” sections
+🧾 7. Payment & Review Screen
+🧩 Layout
+•	Header: Task summary
+•	Main Section:
+o	Payment method selection
+o	Tip option
+o	Review form (stars + comment)
+•	CTA: “Submit & Close Task”
+🔧 Key Elements
+•	Receipt download
+•	Dispute resolution link
+•	Loyalty points earned
