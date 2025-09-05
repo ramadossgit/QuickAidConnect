@@ -29,8 +29,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Task routes
-  app.get('/api/tasks', async (req, res) => {
+  // Task routes - Get tasks with optional filters
+  app.get('/api/tasks/', async (req, res) => {
     try {
       const { categoryId, location, isUrgent } = req.query;
       const filters = {
@@ -47,6 +47,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get single task by ID
   app.get('/api/tasks/:id', async (req, res) => {
     try {
       const task = await storage.getTask(req.params.id);
@@ -62,13 +63,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/tasks', requireAuth, async (req: any, res) => {
     try {
+      // Validate the request body
       const validatedData = insertTaskSchema.parse(req.body);
+      
+      // Create task with authenticated user ID
       const task = await storage.createTask({
         ...validatedData,
-        posterId: req.user.claims.sub,
+        userId: req.user.id, // Fixed: use req.user.id instead of req.user.claims.sub
       });
+      
       res.status(201).json(task);
     } catch (error) {
+      if (error instanceof Error) {
+        console.error("Validation error:", error.message);
+        return res.status(400).json({ error: error.message });
+      }
       console.error("Error creating task:", error);
       res.status(500).json({ message: "Failed to create task" });
     }
