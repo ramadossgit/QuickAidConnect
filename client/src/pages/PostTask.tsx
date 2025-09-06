@@ -81,11 +81,19 @@ export default function PostTask() {
 
   const createTaskMutation = useMutation({
     mutationFn: async (data: FormValues) => {
-      // Include the selected photos in the submission
+      console.log("Mutation starting with data:", data);
+      
+      // Convert File objects to strings (for now, just use file names)
+      // In a real app, you'd upload files first and get URLs
+      const imageNames = selectedPhotos.map(file => file.name);
+      
       const taskData = {
         ...data,
-        images: selectedPhotos,
+        images: imageNames, // Send image names instead of File objects
+        scheduledDate: data.scheduledDate, // Keep as string, API will handle conversion
       };
+      
+      console.log("Sending task data:", taskData);
       return apiRequest("POST", "/api/tasks", taskData);
     },
     onSuccess: () => {
@@ -97,22 +105,40 @@ export default function PostTask() {
       setLocation("/");
     },
     onError: (error) => {
+      console.error("Task creation error:", error);
       toast({
         title: "Failed to post task",
-        description: error.message,
+        description: error.message || "Unknown error occurred",
         variant: "destructive",
       });
     },
   });
 
   const onSubmit = (data: FormValues) => {
+    console.log("=== FORM SUBMISSION DEBUG ===");
     console.log("Form submission data:", data);
     console.log("Selected photos:", selectedPhotos);
     console.log("Form errors:", form.formState.errors);
     console.log("Form isValid:", form.formState.isValid);
+    console.log("isBarter:", isBarter);
+    
+    // Check for missing required fields
+    const requiredFields = ['title', 'description', 'categoryId', 'location', 'scheduledDate', 'startTime', 'endTime'];
+    const missingFields = requiredFields.filter(field => !data[field as keyof FormValues]);
+    
+    if (missingFields.length > 0) {
+      console.error("Missing required fields:", missingFields);
+      toast({
+        title: "Missing required fields",
+        description: `Please fill in: ${missingFields.join(', ')}`,
+        variant: "destructive",
+      });
+      return;
+    }
 
     // Validate that end time is after start time
     if (data.startTime && data.endTime && data.startTime >= data.endTime) {
+      console.error("Invalid time range:", data.startTime, ">=", data.endTime);
       toast({
         title: "Invalid time range",
         description: "End time must be after start time",
@@ -121,12 +147,17 @@ export default function PostTask() {
       return;
     }
 
-    // Let react-hook-form handle validation
-    createTaskMutation.mutate({
+    // Prepare final data for submission
+    const finalData = {
       ...data,
       isBarter,
       budget: isBarter ? "0" : data.budget,
-    });
+    };
+    
+    console.log("Final data being sent:", finalData);
+    console.log("=== END DEBUG ===");
+    
+    createTaskMutation.mutate(finalData);
   };
 
   return (
