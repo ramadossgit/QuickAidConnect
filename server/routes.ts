@@ -69,7 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create task with authenticated user ID
       const task = await storage.createTask({
         ...validatedData,
-        posterId: req.user.claims.sub, // Fixed: use correct auth field for Replit Auth
+        posterId: req.user.id, // Use correct user ID field
       });
       
       res.status(201).json(task);
@@ -117,7 +117,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertTaskOfferSchema.parse({
         ...req.body,
         taskId: req.params.taskId,
-        helperId: req.user.claims.sub,
+        helperId: req.user.id,
       });
       const offer = await storage.createTaskOffer(validatedData);
       res.status(201).json(offer);
