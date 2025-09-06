@@ -12,6 +12,9 @@ import TaskDetails from "@/pages/TaskDetails";
 import HelperProfile from "@/pages/HelperProfile";
 import Chat from "@/pages/Chat";
 import PaymentReview from "@/pages/PaymentReview";
+import Profile from "@/pages/Profile";
+import MyTasks from "@/pages/MyTasks";
+import Messages from "@/pages/Messages";
 import Layout from "@/components/Layout";
 import NotFound from "@/pages/not-found";
 
@@ -41,6 +44,9 @@ function Router() {
           <Route path="/helpers/:id" component={HelperProfile} />
           <Route path="/chat/:taskId" component={Chat} />
           <Route path="/payment/:taskId" component={PaymentReview} />
+          <Route path="/profile" component={Profile} />
+          <Route path="/my-tasks" component={MyTasks} />
+          <Route path="/messages" component={Messages} />
         </Layout>
       )}
       <Route component={NotFound} />

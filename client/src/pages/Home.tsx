@@ -1,13 +1,21 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/hooks/use-auth";
 import TaskCard from "@/components/TaskCard";
 import { useLocation } from "wouter";
-import { MapPin, Plus } from "lucide-react";
+import { MapPin, Plus, LogOut, User } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Home() {
-  const { user } = useAuth();
+  const { user, logoutMutation } = useAuth();
+  const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -49,24 +57,44 @@ export default function Home() {
               <MapPin className="w-4 h-4" />
               <span>{(user as any)?.location || "San Francisco"}</span>
             </button>
-            <button 
-              className="w-10 h-10 rounded-full bg-muted flex items-center justify-center"
-              data-testid="button-profile"
-            >
-              {(user as any)?.profileImageUrl ? (
-                <img 
-                  src={(user as any).profileImageUrl} 
-                  alt="Profile" 
-                  className="w-full h-full rounded-full object-cover" 
-                />
-              ) : (
-                <div className="w-full h-full rounded-full bg-primary flex items-center justify-center">
-                  <span className="text-primary-foreground font-semibold text-sm">
-                    {(user as any)?.firstName?.[0] || "U"}
-                  </span>
-                </div>
-              )}
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button 
+                  className="w-10 h-10 rounded-full bg-muted flex items-center justify-center hover:ring-2 hover:ring-primary transition-all"
+                  data-testid="button-profile"
+                >
+                  {(user as any)?.profileImageUrl ? (
+                    <img 
+                      src={(user as any).profileImageUrl} 
+                      alt="Profile" 
+                      className="w-full h-full rounded-full object-cover" 
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-full bg-primary flex items-center justify-center">
+                      <span className="text-primary-foreground font-semibold text-sm">
+                        {(user as any)?.firstName?.[0] || (user as any)?.email?.[0]?.toUpperCase() || "U"}
+                      </span>
+                    </div>
+                  )}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem 
+                  onClick={() => setLocation("/profile")}
+                  data-testid="menu-profile"
+                >
+                  <User className="mr-2 h-4 w-4" />
+                  View Profile
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => logoutMutation.mutate()}
+                  data-testid="menu-logout"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  {logoutMutation.isPending ? "Logging out..." : "Logout"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
