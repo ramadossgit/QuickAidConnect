@@ -13,7 +13,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import { ArrowLeft, Camera } from "lucide-react";
+import { ArrowLeft, Camera, MapPin, X } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { insertTaskSchema } from "@shared/schema";
 import { z } from "zod";
@@ -30,6 +30,9 @@ export default function PostTask() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isBarter, setIsBarter] = useState(false);
+  const [selectedPhotos, setSelectedPhotos] = useState<File[]>([]);
+  const [photoPreviewUrls, setPhotoPreviewUrls] = useState<string[]>([]);
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
 
   const { data: categories = [] } = useQuery({
     queryKey: ["/api/categories"],
@@ -240,10 +243,81 @@ export default function PostTask() {
                         data-testid="input-location"
                         className="flex-1"
                       />
-                      <Button type="button" variant="outline" size="icon">
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
-                        </svg>
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        size="icon"
+                        onClick={() => {
+                          setIsGettingLocation(true);
+                          
+                          if (navigator.geolocation) {
+                            navigator.geolocation.getCurrentPosition(
+                              async (position) => {
+                                const { latitude, longitude } = position.coords;
+                                
+                                try {
+                                  // Reverse geocoding to get address
+                                  const response = await fetch(
+                                    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+                                  );
+                                  const data = await response.json();
+                                  
+                                  const address = data.locality 
+                                    ? `${data.locality}, ${data.principalSubdivision}` 
+                                    : `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                                  
+                                  form.setValue('location', address);
+                                  
+                                  toast({
+                                    title: "Location found",
+                                    description: address,
+                                  });
+                                } catch (error) {
+                                  // Fallback to coordinates
+                                  const coords = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+                                  form.setValue('location', coords);
+                                  
+                                  toast({
+                                    title: "Location found",
+                                    description: `Coordinates: ${coords}`,
+                                  });
+                                }
+                                
+                                setIsGettingLocation(false);
+                              },
+                              (error) => {
+                                console.error('Geolocation error:', error);
+                                setIsGettingLocation(false);
+                                
+                                toast({
+                                  title: "Location access denied",
+                                  description: "Please enter your location manually or enable location access",
+                                  variant: "destructive",
+                                });
+                              },
+                              {
+                                enableHighAccuracy: true,
+                                timeout: 10000,
+                                maximumAge: 60000
+                              }
+                            );
+                          } else {
+                            setIsGettingLocation(false);
+                            toast({
+                              title: "Geolocation not supported",
+                              description: "Please enter your location manually",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                        disabled={isGettingLocation}
+                        data-testid="button-get-location"
+                      >
+                        {isGettingLocation ? (
+                          <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
+                        ) : (
+                          <MapPin className="w-5 h-5" />
+                        )}
                       </Button>
                     </div>
                   </FormControl>
@@ -329,14 +403,61 @@ export default function PostTask() {
                 onChange={(e) => {
                   const files = Array.from(e.target.files || []);
                   if (files.length > 0) {
+                    // Validate file sizes (5MB max)
+                    const validFiles = files.filter(file => file.size <= 5 * 1024 * 1024);
+                    
+                    if (validFiles.length !== files.length) {
+                      toast({
+                        title: "Some files too large",
+                        description: "Files over 5MB were not added",
+                        variant: "destructive",
+                      });
+                    }
+                    
+                    setSelectedPhotos(prev => [...prev, ...validFiles]);
+                    
+                    // Create preview URLs
+                    const newPreviewUrls = validFiles.map(file => URL.createObjectURL(file));
+                    setPhotoPreviewUrls(prev => [...prev, ...newPreviewUrls]);
+                    
                     toast({
                       title: "Photos selected",
-                      description: `${files.length} photo(s) ready to upload`,
+                      description: `${validFiles.length} photo(s) ready to upload`,
                     });
                   }
                 }}
                 data-testid="input-photo-upload"
               />
+              
+              {/* Photo Previews */}
+              {photoPreviewUrls.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 mt-3">
+                  {photoPreviewUrls.map((url, index) => (
+                    <div key={index} className="relative">
+                      <img 
+                        src={url} 
+                        alt={`Preview ${index + 1}`}
+                        className="w-full h-20 object-cover rounded-lg"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          // Remove photo
+                          setSelectedPhotos(prev => prev.filter((_, i) => i !== index));
+                          setPhotoPreviewUrls(prev => {
+                            URL.revokeObjectURL(prev[index]); // Clean up
+                            return prev.filter((_, i) => i !== index);
+                          });
+                        }}
+                        className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              
               <label htmlFor="photo-upload" className="cursor-pointer">
                 <div className="border-2 border-dashed border-border rounded-lg p-6 text-center mt-2 hover:border-primary transition-colors">
                   <Camera className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
