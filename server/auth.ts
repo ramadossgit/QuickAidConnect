@@ -11,7 +11,37 @@ import { pool } from "./db";
 
 declare global {
   namespace Express {
-    interface User extends User {}
+    interface User {
+      id: string;
+      email: string;
+      password: string;
+      firstName: string;
+      lastName: string;
+      phoneNumber: string | null;
+      dateOfBirth: Date | null;
+      profileImageUrl: string | null;
+      location: string | null;
+      bio: string | null;
+      skills: string[] | null;
+      rating: string;
+      totalRatings: number;
+      tasksCompleted: number;
+      responseTime: number;
+      isVerified: boolean;
+      backgroundCheck: boolean;
+      languages: string[];
+      isServiceProvider: boolean;
+      nationalIdNumber: string | null;
+      nationalIdImageUrl: string | null;
+      certifications: string[] | null;
+      certificationImageUrls: string[] | null;
+      emailVerified: boolean;
+      emailVerificationToken: string | null;
+      passwordResetToken: string | null;
+      passwordResetExpires: Date | null;
+      createdAt: Date | null;
+      updatedAt: Date | null;
+    }
   }
 }
 
