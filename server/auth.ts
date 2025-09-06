@@ -109,9 +109,6 @@ export function setupAuth(app: Express) {
         return res.status(400).json({ message: "Missing required fields: email, password, firstName, lastName" });
       }
       
-      // Combine firstName and lastName into name
-      const name = `${firstName} ${lastName}`;
-      
       // Validate email format
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ message: "Invalid email format" });
@@ -127,8 +124,9 @@ export function setupAuth(app: Express) {
       const user = await storage.createUser({
         email,
         password: hashedPassword,
-        name,
-        phone: phoneNumber || null, // phoneNumber is optional in frontend
+        firstName,
+        lastName,
+        phoneNumber: phoneNumber || null, // phoneNumber is optional in frontend
         emailVerified: true, // Auto-verify for demo
       });
 
