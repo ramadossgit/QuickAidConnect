@@ -77,6 +77,9 @@ export default function PostTask() {
   });
 
   const onSubmit = (data: FormValues) => {
+    console.log("Form submission data:", data);
+    console.log("Form errors:", form.formState.errors);
+    
     createTaskMutation.mutate({
       ...data,
       isBarter,
