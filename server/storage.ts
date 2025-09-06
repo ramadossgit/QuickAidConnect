@@ -362,6 +362,8 @@ export class MemStorage implements IStorage {
       ...taskData,
       helperId: taskData.helperId || null,
       budget: taskData.budget || null,
+      isBarter: taskData.isBarter || false,
+      barterDescription: taskData.barterDescription || null,
       status: taskData.status || "open",
       isUrgent: taskData.isUrgent || false,
       scheduledDate: taskData.scheduledDate ? new Date(taskData.scheduledDate) : null,
@@ -680,6 +682,8 @@ export class DatabaseStorage implements IStorage {
       .values({
         ...taskData,
         helperId: taskData.helperId || null,
+        budget: taskData.budget || null,
+        isBarter: taskData.isBarter || false,
         status: taskData.status || "open",
         isUrgent: taskData.isUrgent || false,
         scheduledDate: taskData.scheduledDate ? new Date(taskData.scheduledDate) : null,

@@ -157,6 +157,7 @@ export function setupAuth(app: Express) {
         firstName,
         lastName,
         phoneNumber: phoneNumber || null, // phoneNumber is optional in frontend
+        rating: "0.00", // Ensure rating is non-null
         emailVerified: true, // Auto-verify for demo
       });
 
