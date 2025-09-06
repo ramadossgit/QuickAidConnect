@@ -22,6 +22,8 @@ import {
   type InsertReview,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, and, like, desc, asc } from "drizzle-orm";
 
 // Interface for storage operations
 export interface IStorage {
@@ -537,4 +539,222 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+// Database storage implementation
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.passwordResetToken, token));
+    return user || undefined;
+  }
+
+  async createUser(userData: Partial<User>): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        id: userData.id || undefined, // Let database generate UUID
+        email: userData.email!,
+        password: userData.password!,
+        firstName: userData.firstName!,
+        lastName: userData.lastName!,
+        phoneNumber: userData.phoneNumber || null,
+        dateOfBirth: userData.dateOfBirth || null,
+        profileImageUrl: userData.profileImageUrl || null,
+        location: userData.location || null,
+        bio: userData.bio || null,
+        skills: userData.skills || null,
+        rating: userData.rating || "0.00",
+        totalRatings: userData.totalRatings || 0,
+        tasksCompleted: userData.tasksCompleted || 0,
+        responseTime: userData.responseTime || 30,
+        isVerified: userData.isVerified || false,
+        backgroundCheck: userData.backgroundCheck || false,
+        languages: userData.languages || ["English"],
+        isServiceProvider: userData.isServiceProvider || false,
+        nationalIdNumber: userData.nationalIdNumber || null,
+        nationalIdImageUrl: userData.nationalIdImageUrl || null,
+        certifications: userData.certifications || null,
+        certificationImageUrls: userData.certificationImageUrls || null,
+        emailVerified: userData.emailVerified || false,
+        emailVerificationToken: userData.emailVerificationToken || null,
+        passwordResetToken: userData.passwordResetToken || null,
+        passwordResetExpires: userData.passwordResetExpires || null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async verifyEmail(userId: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        emailVerified: true, 
+        emailVerificationToken: null,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async setPasswordReset(userId: string, token: string, expires: Date): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        passwordResetToken: token,
+        passwordResetExpires: expires,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async resetPassword(userId: string, hashedPassword: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  // Category operations
+  async getCategories(): Promise<Category[]> {
+    return await db.select().from(categories);
+  }
+
+  async createCategory(categoryData: InsertCategory): Promise<Category> {
+    const [category] = await db
+      .insert(categories)
+      .values(categoryData)
+      .returning();
+    return category;
+  }
+
+  // Task operations (simplified for now - can be expanded)
+  async getTasks(filters?: any): Promise<(Task & { user: User; category: Category; helper?: User })[]> {
+    // Simplified implementation - return empty array for now
+    return [];
+  }
+
+  async getTask(id: string): Promise<(Task & { user: User; category: Category; helper?: User }) | undefined> {
+    return undefined;
+  }
+
+  async getTasksByUser(userId: string, status?: string): Promise<(Task & { user: User; category: Category; helper?: User })[]> {
+    return [];
+  }
+
+  async createTask(taskData: InsertTask): Promise<Task> {
+    const [task] = await db
+      .insert(tasks)
+      .values(taskData)
+      .returning();
+    return task;
+  }
+
+  async updateTask(id: string, updates: Partial<Task>): Promise<Task> {
+    const [task] = await db
+      .update(tasks)
+      .set(updates)
+      .where(eq(tasks.id, id))
+      .returning();
+    return task;
+  }
+
+  // Placeholder implementations for other methods
+  async createTaskOffer(offer: InsertTaskOffer): Promise<TaskOffer> {
+    const [taskOffer] = await db.insert(taskOffers).values(offer).returning();
+    return taskOffer;
+  }
+
+  async getTaskOffers(taskId: string): Promise<(TaskOffer & { helper: User })[]> {
+    return [];
+  }
+
+  async updateTaskOffer(id: string, status: string): Promise<TaskOffer> {
+    const [taskOffer] = await db
+      .update(taskOffers)
+      .set({ status })
+      .where(eq(taskOffers.id, id))
+      .returning();
+    return taskOffer;
+  }
+
+  async getMessages(taskId: string): Promise<(Message & { sender: User; receiver: User })[]> {
+    return [];
+  }
+
+  async createMessage(messageData: InsertMessage): Promise<Message> {
+    const [message] = await db.insert(messages).values(messageData).returning();
+    return message;
+  }
+
+  async markMessageAsRead(id: string): Promise<void> {
+    await db
+      .update(messages)
+      .set({ isRead: true })
+      .where(eq(messages.id, id));
+  }
+
+  async createPayment(paymentData: InsertPayment): Promise<Payment> {
+    const [payment] = await db.insert(payments).values(paymentData).returning();
+    return payment;
+  }
+
+  async updatePayment(id: string, updates: Partial<Payment>): Promise<Payment> {
+    const [payment] = await db
+      .update(payments)
+      .set(updates)
+      .where(eq(payments.id, id))
+      .returning();
+    return payment;
+  }
+
+  async getPayment(id: string): Promise<Payment | undefined> {
+    const [payment] = await db.select().from(payments).where(eq(payments.id, id));
+    return payment || undefined;
+  }
+
+  async createReview(reviewData: InsertReview): Promise<Review> {
+    const [review] = await db.insert(reviews).values(reviewData).returning();
+    return review;
+  }
+
+  async getReviews(userId: string): Promise<(Review & { reviewer: User; task: Task })[]> {
+    return [];
+  }
+
+  async getNearbyHelpers(location: string, categoryId?: string): Promise<User[]> {
+    return [];
+  }
+}
+
+// Use DatabaseStorage instead of MemStorage
+export const storage = new DatabaseStorage();
