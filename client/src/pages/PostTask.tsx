@@ -129,14 +129,6 @@ export default function PostTask() {
     });
   };
 
-  const handleSaveDraft = () => {
-    toast({
-      title: "Coming Soon",
-      description: "Save Draft feature will be available soon!",
-      variant: "default",
-    });
-  };
-
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -172,6 +164,7 @@ export default function PostTask() {
                       placeholder="What do you need help with?"
                       {...field}
                       data-testid="input-title"
+                      className="placeholder:text-muted-foreground focus:placeholder:text-transparent"
                     />
                   </FormControl>
                   <FormMessage />
@@ -192,6 +185,7 @@ export default function PostTask() {
                       rows={4}
                       {...field}
                       data-testid="textarea-description"
+                      className="placeholder:text-muted-foreground focus:placeholder:text-transparent resize-none"
                     />
                   </FormControl>
                   <FormMessage />
@@ -239,25 +233,27 @@ export default function PostTask() {
                           variant="outline"
                           className={cn(
                             "w-full justify-start text-left font-normal",
-                            !field.value && "text-muted-foreground"
+                            !field.value && "text-muted-foreground",
                           )}
                           data-testid="button-date-picker"
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {field.value ? (
-                            format(new Date(field.value), "PPP")
-                          ) : (
-                            "Pick a date"
-                          )}
+                          {field.value
+                            ? format(new Date(field.value), "PPP")
+                            : "Pick a date"}
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
                       <Calendar
                         mode="single"
-                        selected={field.value ? new Date(field.value) : undefined}
+                        selected={
+                          field.value ? new Date(field.value) : undefined
+                        }
                         onSelect={(date) => {
-                          field.onChange(date ? format(date, "yyyy-MM-dd") : "");
+                          field.onChange(
+                            date ? format(date, "yyyy-MM-dd") : "",
+                          );
                         }}
                         disabled={(date) => date < new Date()}
                         initialFocus
@@ -278,9 +274,9 @@ export default function PostTask() {
                   <FormItem>
                     <FormLabel>Start Time *</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="time" 
-                        {...field} 
+                      <Input
+                        type="time"
+                        {...field}
                         data-testid="input-start-time"
                         className="w-full"
                       />
@@ -296,9 +292,9 @@ export default function PostTask() {
                   <FormItem>
                     <FormLabel>End Time *</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="time" 
-                        {...field} 
+                      <Input
+                        type="time"
+                        {...field}
                         data-testid="input-end-time"
                         className="w-full"
                       />
@@ -322,7 +318,7 @@ export default function PostTask() {
                         placeholder="Enter address or use current location"
                         {...field}
                         data-testid="input-location"
-                        className="flex-1"
+                        className="flex-1 placeholder:text-muted-foreground focus:placeholder:text-transparent"
                       />
                       <Button
                         type="button"
@@ -445,7 +441,7 @@ export default function PostTask() {
                               {...field}
                               value={field.value || ""}
                               data-testid="input-budget"
-                              className="flex-1"
+                              className="flex-1 placeholder:text-muted-foreground focus:placeholder:text-transparent"
                             />
                           </div>
                         </FormControl>
@@ -470,6 +466,7 @@ export default function PostTask() {
                             {...field}
                             value={field.value || ""}
                             data-testid="textarea-barter"
+                            className="placeholder:text-muted-foreground focus:placeholder:text-transparent resize-none"
                           />
                         </FormControl>
                         <FormMessage />
@@ -556,8 +553,10 @@ export default function PostTask() {
               <label htmlFor="photo-upload" className="cursor-pointer">
                 <div className="border-2 border-dashed border-border rounded-lg p-6 text-center mt-2 hover:border-primary transition-colors">
                   <Camera className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                  <p className="text-muted-foreground">Tap to add photos</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="text-muted-foreground select-none">
+                    Tap to add photos
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 select-none">
                     JPG, PNG up to 5MB each
                   </p>
                 </div>
@@ -643,7 +642,7 @@ export default function PostTask() {
               <div className="grid grid-cols-2 gap-3">
                 <Button
                   type="submit"
-                  className="h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
+                  className="h-11 font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
                   disabled={createTaskMutation.isPending}
                   data-testid="button-post-task"
                 >
@@ -653,7 +652,7 @@ export default function PostTask() {
                   type="button"
                   variant="outline"
                   onClick={() => setLocation("/")}
-                  className="h-12 text-lg font-semibold border-gray-300 hover:bg-gray-50"
+                  className="h-11 border-gray-300 hover:bg-gray-50"
                   data-testid="button-cancel"
                 >
                   Cancel
