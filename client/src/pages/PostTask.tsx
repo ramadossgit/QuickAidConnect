@@ -5,9 +5,22 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
@@ -57,7 +70,12 @@ export default function PostTask() {
 
   const createTaskMutation = useMutation({
     mutationFn: async (data: FormValues) => {
-      return apiRequest("POST", "/api/tasks", data);
+      // Include the selected photos in the submission
+      const taskData = {
+        ...data,
+        images: selectedPhotos,
+      };
+      return apiRequest("POST", "/api/tasks", taskData);
     },
     onSuccess: () => {
       toast({
@@ -78,23 +96,23 @@ export default function PostTask() {
 
   const onSubmit = (data: FormValues) => {
     console.log("Form submission data:", data);
+    console.log("Selected photos:", selectedPhotos);
     console.log("Form errors:", form.formState.errors);
     console.log("Form isValid:", form.formState.isValid);
-    
-    // Validate required fields manually if needed
-    if (!data.title || !data.description || !data.categoryId || !data.location || !data.scheduledDate || !data.timeWindow) {
-      toast({
-        title: "Missing required fields",
-        description: "Please fill in all required fields marked with *",
-        variant: "destructive",
-      });
-      return;
-    }
-    
+
+    // Let react-hook-form handle validation
     createTaskMutation.mutate({
       ...data,
       isBarter,
       budget: isBarter ? "0" : data.budget,
+    });
+  };
+
+  const handleSaveDraft = () => {
+    toast({
+      title: "Coming Soon",
+      description: "Save Draft feature will be available soon!",
+      variant: "default",
     });
   };
 
@@ -114,18 +132,6 @@ export default function PostTask() {
             </Button>
             <h1 className="text-xl font-heading font-bold">Post a Task</h1>
           </div>
-          <Button 
-            variant="ghost" 
-            size="sm"
-            onClick={() => toast({
-              title: "Coming Soon",
-              description: "Save Draft feature will be available soon!",
-              variant: "default",
-            })}
-            data-testid="button-save-draft"
-          >
-            Save Draft
-          </Button>
         </div>
       </header>
 
@@ -141,8 +147,8 @@ export default function PostTask() {
                 <FormItem>
                   <FormLabel>Task Title *</FormLabel>
                   <FormControl>
-                    <Input 
-                      placeholder="What do you need help with?" 
+                    <Input
+                      placeholder="What do you need help with?"
                       {...field}
                       data-testid="input-title"
                     />
@@ -160,7 +166,7 @@ export default function PostTask() {
                 <FormItem>
                   <FormLabel>Description *</FormLabel>
                   <FormControl>
-                    <Textarea 
+                    <Textarea
                       placeholder="Provide more details about your task..."
                       rows={4}
                       {...field}
@@ -207,11 +213,7 @@ export default function PostTask() {
                   <FormItem>
                     <FormLabel>Date *</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="date" 
-                        {...field}
-                        data-testid="input-date"
-                      />
+                      <Input type="date" {...field} data-testid="input-date" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -224,14 +226,23 @@ export default function PostTask() {
                   <FormItem>
                     <FormLabel>Time Window *</FormLabel>
                     <FormControl>
-                      <Select onValueChange={field.onChange} value={field.value}>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
                         <SelectTrigger data-testid="select-time">
                           <SelectValue placeholder="Select time" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="morning">Morning (8-12 PM)</SelectItem>
-                          <SelectItem value="afternoon">Afternoon (12-5 PM)</SelectItem>
-                          <SelectItem value="evening">Evening (5-9 PM)</SelectItem>
+                          <SelectItem value="morning">
+                            Morning (8-12 PM)
+                          </SelectItem>
+                          <SelectItem value="afternoon">
+                            Afternoon (12-5 PM)
+                          </SelectItem>
+                          <SelectItem value="evening">
+                            Evening (5-9 PM)
+                          </SelectItem>
                           <SelectItem value="flexible">Flexible</SelectItem>
                         </SelectContent>
                       </Select>
@@ -251,37 +262,37 @@ export default function PostTask() {
                   <FormLabel>Location *</FormLabel>
                   <FormControl>
                     <div className="flex gap-2">
-                      <Input 
+                      <Input
                         placeholder="Enter address or use current location"
                         {...field}
                         data-testid="input-location"
                         className="flex-1"
                       />
-                      <Button 
-                        type="button" 
-                        variant="outline" 
+                      <Button
+                        type="button"
+                        variant="outline"
                         size="icon"
                         onClick={() => {
                           setIsGettingLocation(true);
-                          
+
                           if (navigator.geolocation) {
                             navigator.geolocation.getCurrentPosition(
                               async (position) => {
                                 const { latitude, longitude } = position.coords;
-                                
+
                                 try {
                                   // Reverse geocoding to get address
                                   const response = await fetch(
-                                    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+                                    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`,
                                   );
                                   const data = await response.json();
-                                  
-                                  const address = data.locality 
-                                    ? `${data.locality}, ${data.principalSubdivision}` 
+
+                                  const address = data.locality
+                                    ? `${data.locality}, ${data.principalSubdivision}`
                                     : `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                                  
-                                  form.setValue('location', address);
-                                  
+
+                                  form.setValue("location", address);
+
                                   toast({
                                     title: "Location found",
                                     description: address,
@@ -289,37 +300,39 @@ export default function PostTask() {
                                 } catch (error) {
                                   // Fallback to coordinates
                                   const coords = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-                                  form.setValue('location', coords);
-                                  
+                                  form.setValue("location", coords);
+
                                   toast({
                                     title: "Location found",
                                     description: `Coordinates: ${coords}`,
                                   });
                                 }
-                                
+
                                 setIsGettingLocation(false);
                               },
                               (error) => {
-                                console.error('Geolocation error:', error);
+                                console.error("Geolocation error:", error);
                                 setIsGettingLocation(false);
-                                
+
                                 toast({
                                   title: "Location access denied",
-                                  description: "Please enter your location manually or enable location access",
+                                  description:
+                                    "Please enter your location manually or enable location access",
                                   variant: "destructive",
                                 });
                               },
                               {
                                 enableHighAccuracy: true,
                                 timeout: 10000,
-                                maximumAge: 60000
-                              }
+                                maximumAge: 60000,
+                              },
                             );
                           } else {
                             setIsGettingLocation(false);
                             toast({
                               title: "Geolocation not supported",
-                              description: "Please enter your location manually",
+                              description:
+                                "Please enter your location manually",
                               variant: "destructive",
                             });
                           }
@@ -346,7 +359,9 @@ export default function PostTask() {
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="font-medium">Barter instead of pay</h3>
-                    <p className="text-sm text-muted-foreground">Offer a service or item in exchange</p>
+                    <p className="text-sm text-muted-foreground">
+                      Offer a service or item in exchange
+                    </p>
                   </div>
                   <Switch
                     checked={isBarter}
@@ -364,9 +379,11 @@ export default function PostTask() {
                         <FormLabel>Budget (USD)</FormLabel>
                         <FormControl>
                           <div className="flex gap-2">
-                            <span className="flex items-center px-3 py-2 bg-muted border border-border rounded-lg text-muted-foreground">$</span>
-                            <Input 
-                              type="number" 
+                            <span className="flex items-center px-3 py-2 bg-muted border border-border rounded-lg text-muted-foreground">
+                              $
+                            </span>
+                            <Input
+                              type="number"
                               placeholder="25"
                               min="0"
                               {...field}
@@ -388,9 +405,11 @@ export default function PostTask() {
                     name="barterDescription"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>What are you offering in exchange?</FormLabel>
+                        <FormLabel>
+                          What are you offering in exchange?
+                        </FormLabel>
                         <FormControl>
-                          <Textarea 
+                          <Textarea
                             placeholder="Describe what you can offer..."
                             {...field}
                             value={field.value || ""}
@@ -418,8 +437,10 @@ export default function PostTask() {
                   const files = Array.from(e.target.files || []);
                   if (files.length > 0) {
                     // Validate file sizes (5MB max)
-                    const validFiles = files.filter(file => file.size <= 5 * 1024 * 1024);
-                    
+                    const validFiles = files.filter(
+                      (file) => file.size <= 5 * 1024 * 1024,
+                    );
+
                     if (validFiles.length !== files.length) {
                       toast({
                         title: "Some files too large",
@@ -427,13 +448,15 @@ export default function PostTask() {
                         variant: "destructive",
                       });
                     }
-                    
-                    setSelectedPhotos(prev => [...prev, ...validFiles]);
-                    
+
+                    setSelectedPhotos((prev) => [...prev, ...validFiles]);
+
                     // Create preview URLs
-                    const newPreviewUrls = validFiles.map(file => URL.createObjectURL(file));
-                    setPhotoPreviewUrls(prev => [...prev, ...newPreviewUrls]);
-                    
+                    const newPreviewUrls = validFiles.map((file) =>
+                      URL.createObjectURL(file),
+                    );
+                    setPhotoPreviewUrls((prev) => [...prev, ...newPreviewUrls]);
+
                     toast({
                       title: "Photos selected",
                       description: `${validFiles.length} photo(s) ready to upload`,
@@ -442,14 +465,14 @@ export default function PostTask() {
                 }}
                 data-testid="input-photo-upload"
               />
-              
+
               {/* Photo Previews */}
               {photoPreviewUrls.length > 0 && (
                 <div className="grid grid-cols-3 gap-2 mt-3">
                   {photoPreviewUrls.map((url, index) => (
                     <div key={index} className="relative">
-                      <img 
-                        src={url} 
+                      <img
+                        src={url}
                         alt={`Preview ${index + 1}`}
                         className="w-full h-20 object-cover rounded-lg"
                       />
@@ -457,8 +480,10 @@ export default function PostTask() {
                         type="button"
                         onClick={() => {
                           // Remove photo
-                          setSelectedPhotos(prev => prev.filter((_, i) => i !== index));
-                          setPhotoPreviewUrls(prev => {
+                          setSelectedPhotos((prev) =>
+                            prev.filter((_, i) => i !== index),
+                          );
+                          setPhotoPreviewUrls((prev) => {
                             URL.revokeObjectURL(prev[index]); // Clean up
                             return prev.filter((_, i) => i !== index);
                           });
@@ -471,12 +496,14 @@ export default function PostTask() {
                   ))}
                 </div>
               )}
-              
+
               <label htmlFor="photo-upload" className="cursor-pointer">
                 <div className="border-2 border-dashed border-border rounded-lg p-6 text-center mt-2 hover:border-primary transition-colors">
                   <Camera className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
                   <p className="text-muted-foreground">Tap to add photos</p>
-                  <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 5MB each</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    JPG, PNG up to 5MB each
+                  </p>
                 </div>
               </label>
             </div>
@@ -489,26 +516,38 @@ export default function PostTask() {
                 <FormItem>
                   <FormLabel>Privacy Settings</FormLabel>
                   <FormControl>
-                    <RadioGroup 
-                      value={field.value ? "public" : "private"} 
-                      onValueChange={(value) => field.onChange(value === "public")}
+                    <RadioGroup
+                      value={field.value ? "public" : "private"}
+                      onValueChange={(value) =>
+                        field.onChange(value === "public")
+                      }
                       className="space-y-3"
                     >
                       <div className="flex items-center space-x-3">
                         <RadioGroupItem value="public" id="public" />
-                        <Label htmlFor="public" className="flex-1 cursor-pointer">
+                        <Label
+                          htmlFor="public"
+                          className="flex-1 cursor-pointer"
+                        >
                           <div>
                             <span className="font-medium">Public Task</span>
-                            <p className="text-sm text-muted-foreground">Anyone can see and apply</p>
+                            <p className="text-sm text-muted-foreground">
+                              Anyone can see and apply
+                            </p>
                           </div>
                         </Label>
                       </div>
                       <div className="flex items-center space-x-3">
                         <RadioGroupItem value="private" id="private" />
-                        <Label htmlFor="private" className="flex-1 cursor-pointer">
+                        <Label
+                          htmlFor="private"
+                          className="flex-1 cursor-pointer"
+                        >
                           <div>
                             <span className="font-medium">Invite Only</span>
-                            <p className="text-sm text-muted-foreground">Only invite specific helpers</p>
+                            <p className="text-sm text-muted-foreground">
+                              Only invite specific helpers
+                            </p>
                           </div>
                         </Label>
                       </div>
@@ -527,7 +566,9 @@ export default function PostTask() {
                   <div className="flex items-center justify-between">
                     <div>
                       <FormLabel>Mark as urgent</FormLabel>
-                      <p className="text-sm text-muted-foreground">Get faster responses from helpers</p>
+                      <p className="text-sm text-muted-foreground">
+                        Get faster responses from helpers
+                      </p>
                     </div>
                     <FormControl>
                       <Switch
@@ -540,35 +581,23 @@ export default function PostTask() {
                 </FormItem>
               )}
             />
-            {/* Submit Buttons - Inside Form */}
-            <div className="mt-8 space-y-3">
-              <Button 
-                type="submit" 
-                className="w-full h-12 text-lg font-heading font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
-                disabled={createTaskMutation.isPending}
-                data-testid="button-post-task"
-              >
-                {createTaskMutation.isPending ? "Posting..." : "Post Task"}
-              </Button>
+
+            {/* Action Buttons */}
+            <div className="pt-6 border-t">
               <div className="grid grid-cols-2 gap-3">
-                <Button 
-                  type="button" 
-                  variant="outline"
-                  className="py-3 border-gray-300 hover:bg-gray-50"
-                  onClick={() => toast({
-                    title: "Coming Soon", 
-                    description: "Save Draft feature will be available soon!",
-                    variant: "default",
-                  })}
-                  data-testid="button-save-draft-bottom"
+                <Button
+                  type="submit"
+                  className="h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg"
+                  disabled={createTaskMutation.isPending}
+                  data-testid="button-post-task"
                 >
-                  Save as Draft
+                  {createTaskMutation.isPending ? "Posting..." : "Post Task"}
                 </Button>
-                <Button 
-                  type="button" 
-                  variant="ghost"
+                <Button
+                  type="button"
+                  variant="outline"
                   onClick={() => setLocation("/")}
-                  className="py-3 text-gray-600 hover:text-gray-800 hover:bg-gray-100"
+                  className="h-12 text-lg font-semibold border-gray-300 hover:bg-gray-50"
                   data-testid="button-cancel"
                 >
                   Cancel
