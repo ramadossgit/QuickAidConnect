@@ -143,8 +143,9 @@ export class MemStorage implements IStorage {
       id: userData.id || randomUUID(),
       email: userData.email || "",
       password: userData.password || "",
-      name: userData.name || "",
-      phone: userData.phone || "",
+      firstName: userData.firstName || "",
+      lastName: userData.lastName || "",
+      phoneNumber: userData.phoneNumber || null,
       dateOfBirth: userData.dateOfBirth || null,
       profileImageUrl: userData.profileImageUrl || null,
       location: userData.location || null,
@@ -179,10 +180,10 @@ export class MemStorage implements IStorage {
     
     const user: User = {
       id: userData.id || randomUUID(),
-      email: userData.email || null,
+      email: userData.email || "",
       password: userData.password || "",
-      firstName: userData.firstName || null,
-      lastName: userData.lastName || null,
+      firstName: userData.firstName || "",
+      lastName: userData.lastName || "",
       phoneNumber: userData.phoneNumber || null,
       dateOfBirth: userData.dateOfBirth || null,
       profileImageUrl: userData.profileImageUrl || null,
@@ -359,6 +360,8 @@ export class MemStorage implements IStorage {
     const task: Task = {
       id: randomUUID(),
       ...taskData,
+      helperId: taskData.helperId || null,
+      budget: taskData.budget || null,
       status: taskData.status || "open",
       isUrgent: taskData.isUrgent || false,
       scheduledDate: taskData.scheduledDate ? new Date(taskData.scheduledDate) : null,
@@ -674,7 +677,13 @@ export class DatabaseStorage implements IStorage {
   async createTask(taskData: InsertTask): Promise<Task> {
     const [task] = await db
       .insert(tasks)
-      .values(taskData)
+      .values({
+        ...taskData,
+        helperId: taskData.helperId || null,
+        status: taskData.status || "open",
+        isUrgent: taskData.isUrgent || false,
+        scheduledDate: taskData.scheduledDate ? new Date(taskData.scheduledDate) : null,
+      })
       .returning();
     return task;
   }
