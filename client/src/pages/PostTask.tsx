@@ -271,7 +271,7 @@ export default function PostTask() {
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {field.value
-                            ? format(new Date(field.value), "PPP")
+                            ? format(new Date(field.value + "T00:00:00"), "PPP")
                             : "Pick a date"}
                         </Button>
                       </FormControl>
@@ -280,14 +280,24 @@ export default function PostTask() {
                       <Calendar
                         mode="single"
                         selected={
-                          field.value ? new Date(field.value) : undefined
+                          field.value ? new Date(field.value + "T00:00:00") : undefined
                         }
                         onSelect={(date) => {
-                          field.onChange(
-                            date ? format(date, "yyyy-MM-dd") : "",
-                          );
+                          if (date) {
+                            // Create date string in local timezone to avoid off-by-one errors
+                            const year = date.getFullYear();
+                            const month = String(date.getMonth() + 1).padStart(2, '0');
+                            const day = String(date.getDate()).padStart(2, '0');
+                            field.onChange(`${year}-${month}-${day}`);
+                          } else {
+                            field.onChange("");
+                          }
                         }}
-                        disabled={(date) => date < new Date()}
+                        disabled={(date) => {
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          return date < today;
+                        }}
                         initialFocus
                       />
                     </PopoverContent>
