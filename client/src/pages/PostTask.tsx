@@ -12,6 +12,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import {
   Form,
@@ -33,7 +42,8 @@ import { z } from "zod";
 
 const formSchema = insertTaskSchema.extend({
   scheduledDate: z.string().min(1, "Date is required"),
-  timeWindow: z.string().min(1, "Time window is required"),
+  startTime: z.string().min(1, "Start time is required"),
+  endTime: z.string().min(1, "End time is required"),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -61,7 +71,8 @@ export default function PostTask() {
       isBarter: false,
       location: "",
       scheduledDate: "",
-      timeWindow: "",
+      startTime: "",
+      endTime: "",
       isUrgent: false,
       isPublic: true,
       images: [],
@@ -99,6 +110,16 @@ export default function PostTask() {
     console.log("Selected photos:", selectedPhotos);
     console.log("Form errors:", form.formState.errors);
     console.log("Form isValid:", form.formState.isValid);
+
+    // Validate that end time is after start time
+    if (data.startTime && data.endTime && data.startTime >= data.endTime) {
+      toast({
+        title: "Invalid time range",
+        description: "End time must be after start time",
+        variant: "destructive",
+      });
+      return;
+    }
 
     // Let react-hook-form handle validation
     createTaskMutation.mutate({
@@ -204,16 +225,65 @@ export default function PostTask() {
               )}
             />
 
-            {/* Date & Time */}
+            {/* Date */}
+            <FormField
+              control={form.control}
+              name="scheduledDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date *</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant="outline"
+                          className={cn(
+                            "w-full justify-start text-left font-normal",
+                            !field.value && "text-muted-foreground"
+                          )}
+                          data-testid="button-date-picker"
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {field.value ? (
+                            format(new Date(field.value), "PPP")
+                          ) : (
+                            "Pick a date"
+                          )}
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value ? new Date(field.value) : undefined}
+                        onSelect={(date) => {
+                          field.onChange(date ? format(date, "yyyy-MM-dd") : "");
+                        }}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Time Window */}
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="scheduledDate"
+                name="startTime"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Date *</FormLabel>
+                    <FormLabel>Start Time *</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} data-testid="input-date" />
+                      <Input 
+                        type="time" 
+                        {...field} 
+                        data-testid="input-start-time"
+                        className="w-full"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -221,31 +291,17 @@ export default function PostTask() {
               />
               <FormField
                 control={form.control}
-                name="timeWindow"
+                name="endTime"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Time Window *</FormLabel>
+                    <FormLabel>End Time *</FormLabel>
                     <FormControl>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <SelectTrigger data-testid="select-time">
-                          <SelectValue placeholder="Select time" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="morning">
-                            Morning (8-12 PM)
-                          </SelectItem>
-                          <SelectItem value="afternoon">
-                            Afternoon (12-5 PM)
-                          </SelectItem>
-                          <SelectItem value="evening">
-                            Evening (5-9 PM)
-                          </SelectItem>
-                          <SelectItem value="flexible">Flexible</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <Input 
+                        type="time" 
+                        {...field} 
+                        data-testid="input-end-time"
+                        className="w-full"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
