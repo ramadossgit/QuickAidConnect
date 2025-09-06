@@ -63,6 +63,7 @@ export default function PostTask() {
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    mode: "onTouched", // Show validation errors when fields are touched
     defaultValues: {
       title: "",
       description: "",
