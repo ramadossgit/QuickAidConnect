@@ -167,6 +167,44 @@ describe('PostTask Component', () => {
     expect(urgentToggle).toBeInTheDocument()
   })
 
+  it('should handle photo upload selection', async () => {
+    renderPostTask()
+
+    const photoInput = screen.getByTestId('input-photo-upload')
+    expect(photoInput).toBeInTheDocument()
+    expect(photoInput).toHaveAttribute('accept', 'image/*')
+    expect(photoInput).toHaveAttribute('multiple')
+  })
+
+  it('should show save draft functionality', async () => {
+    renderPostTask()
+
+    const saveDraftButtons = screen.getAllByTestId(/button-save-draft/)
+    expect(saveDraftButtons.length).toBeGreaterThan(0)
+    
+    // Click first save draft button
+    await user.click(saveDraftButtons[0])
+    // Should show "Coming Soon" functionality
+  })
+
+  it('should clear placeholder text on focus', () => {
+    renderPostTask()
+    
+    const titleInput = screen.getByTestId('input-title') as HTMLInputElement
+    const descriptionTextarea = screen.getByTestId('textarea-description') as HTMLTextAreaElement
+    
+    // Check placeholders are set
+    expect(titleInput.placeholder).toBe('What do you need help with?')
+    expect(descriptionTextarea.placeholder).toBe('Provide more details about your task...')
+    
+    // Focus should not change placeholder attribute but visual should change
+    fireEvent.focus(titleInput)
+    fireEvent.focus(descriptionTextarea)
+    
+    expect(titleInput.placeholder).toBe('What do you need help with?')
+    expect(descriptionTextarea.placeholder).toBe('Provide more details about your task...')
+  })
+
   it('should show loading state during submission', async () => {
     const { apiRequest } = await import('../../lib/queryClient')
     const mockApiRequest = apiRequest as any

@@ -100,6 +100,11 @@ export default function PostTask() {
           <Button 
             variant="ghost" 
             size="sm"
+            onClick={() => toast({
+              title: "Coming Soon",
+              description: "Save Draft feature will be available soon!",
+              variant: "default",
+            })}
             data-testid="button-save-draft"
           >
             Save Draft
@@ -315,11 +320,30 @@ export default function PostTask() {
             {/* Image Upload */}
             <div>
               <Label>Add Photos (Optional)</Label>
-              <div className="border-2 border-dashed border-border rounded-lg p-6 text-center mt-2">
-                <Camera className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                <p className="text-muted-foreground">Tap to add photos</p>
-                <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 5MB each</p>
-              </div>
+              <input
+                type="file"
+                id="photo-upload"
+                multiple
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files || []);
+                  if (files.length > 0) {
+                    toast({
+                      title: "Photos selected",
+                      description: `${files.length} photo(s) ready to upload`,
+                    });
+                  }
+                }}
+                data-testid="input-photo-upload"
+              />
+              <label htmlFor="photo-upload" className="cursor-pointer">
+                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center mt-2 hover:border-primary transition-colors">
+                  <Camera className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-muted-foreground">Tap to add photos</p>
+                  <p className="text-xs text-muted-foreground mt-1">JPG, PNG up to 5MB each</p>
+                </div>
+              </label>
             </div>
 
             {/* Privacy Settings */}
@@ -402,7 +426,12 @@ export default function PostTask() {
               type="button" 
               variant="outline"
               className="py-3 border-gray-300 hover:bg-gray-50"
-              data-testid="button-save-draft"
+              onClick={() => toast({
+                title: "Coming Soon", 
+                description: "Save Draft feature will be available soon!",
+                variant: "default",
+              })}
+              data-testid="button-save-draft-bottom"
             >
               Save as Draft
             </Button>

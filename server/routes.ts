@@ -69,7 +69,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create task with authenticated user ID
       const task = await storage.createTask({
         ...validatedData,
-        posterId: req.user.id, // Fixed: use posterId to match schema
+        posterId: req.user.claims.sub, // Fixed: use correct auth field for Replit Auth
       });
       
       res.status(201).json(task);
@@ -282,7 +282,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (message.type === 'auth' && message.userId) {
           userId = message.userId;
-          clients.set(userId, ws);
+          if (userId) {
+            clients.set(userId, ws);
+          }
         }
       } catch (error) {
         console.error('WebSocket message error:', error);
