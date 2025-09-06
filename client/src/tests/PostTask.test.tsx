@@ -13,6 +13,8 @@ vi.mock('wouter', () => ({
 vi.mock('../hooks/use-toast', () => ({
   useToast: () => ({
     toast: vi.fn(),
+    dismiss: vi.fn(),
+    toasts: [],
   }),
 }));
 
@@ -179,7 +181,11 @@ describe('PostTask Component', () => {
 
   it('validates time range (end time must be after start time)', async () => {
     const mockToast = vi.fn();
-    vi.mocked(useToast).mockReturnValue({ toast: mockToast });
+    vi.mocked(useToast).mockReturnValue({ 
+      toast: mockToast, 
+      dismiss: vi.fn(), 
+      toasts: [] 
+    });
     
     renderWithQueryClient(<PostTask />);
     

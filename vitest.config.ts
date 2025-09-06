@@ -8,11 +8,12 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./client/src/test/setup.ts'],
+    setupFiles: ['./client/src/tests/setup.ts'],
   },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './client/src'),
+      '@assets': path.resolve(__dirname, './attached_assets'),
       '@shared': path.resolve(__dirname, './shared'),
     },
   },

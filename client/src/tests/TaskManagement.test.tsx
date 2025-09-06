@@ -1,19 +1,40 @@
+import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+interface Task {
+  id: string;
+  title: string;
+  description: string;
+  isPublic: boolean;
+  budget: string;
+  categoryId: string;
+  location: string;
+  startTime: string;
+  endTime: string;
+  scheduledDate: string;
+}
+
+interface TaskManagementProps {
+  tasks?: Task[];
+  onCreateTask?: (task: Partial<Task>) => void;
+  onUpdateTask?: (task: Partial<Task>) => void;
+  onDeleteTask?: (taskId: string) => void;
+}
+
 // Mock a task management component for testing CRUD operations
-const TaskManagement = ({ 
+const TaskManagement: React.FC<TaskManagementProps> = ({ 
   tasks = [], 
   onCreateTask = vi.fn(), 
   onUpdateTask = vi.fn(), 
   onDeleteTask = vi.fn() 
 }) => {
-  const [isEditing, setIsEditing] = React.useState(null);
-  const [editForm, setEditForm] = React.useState({});
+  const [isEditing, setIsEditing] = React.useState<string | null>(null);
+  const [editForm, setEditForm] = React.useState<Partial<Task>>({});
 
-  const handleEdit = (task) => {
+  const handleEdit = (task: Task) => {
     setIsEditing(task.id);
     setEditForm(task);
   };
@@ -129,7 +150,7 @@ const renderWithQueryClient = (component: React.ReactElement) => {
 
 describe('Task Management CRUD Operations', () => {
   let user: ReturnType<typeof userEvent.setup>;
-  let mockTasks: any[];
+  let mockTasks: Task[];
   let mockOnCreateTask: ReturnType<typeof vi.fn>;
   let mockOnUpdateTask: ReturnType<typeof vi.fn>;
   let mockOnDeleteTask: ReturnType<typeof vi.fn>;
