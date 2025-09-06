@@ -80,7 +80,8 @@ export const tasks = pgTable("tasks", {
   latitude: decimal("latitude", { precision: 10, scale: 8 }),
   longitude: decimal("longitude", { precision: 11, scale: 8 }),
   scheduledDate: timestamp("scheduled_date"),
-  timeWindow: varchar("time_window"),
+  startTime: varchar("start_time"),
+  endTime: varchar("end_time"),
   isUrgent: boolean("is_urgent").default(false),
   isPublic: boolean("is_public").default(true),
   status: varchar("status").default("open"), // open, assigned, in_progress, completed, cancelled
@@ -201,7 +202,9 @@ export const insertTaskSchema = createInsertSchema(tasks).omit({
   createdAt: true,
   updatedAt: true,
 }).extend({
-  scheduledDate: z.string().optional(),
+  scheduledDate: z.string().min(1, "Date is required"),
+  startTime: z.string().min(1, "Start time is required"),
+  endTime: z.string().min(1, "End time is required"),
 });
 
 export const insertTaskOfferSchema = createInsertSchema(taskOffers).omit({
