@@ -95,7 +95,8 @@ export default function PostTask() {
       };
       
       console.log("Sending task data:", taskData);
-      return apiRequest("POST", "/api/tasks", taskData);
+      const response = await apiRequest("POST", "/api/tasks", taskData);
+      return response.json();
     },
     onSuccess: () => {
       toast({
